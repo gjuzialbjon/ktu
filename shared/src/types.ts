@@ -31,6 +31,13 @@ export type SpokenLang = 'sq' | 'en' | 'it' | 'es';
  */
 export type Visibility = 'public' | 'private';
 export type JoinMode = 'open' | 'ask' | 'invite';
+/**
+ * Who an event is for. 'women': only people whose profile says they are a woman can see it or
+ * join; everyone else never receives it (not in the feed, not by link). Set by a host who is a woman.
+ */
+export type Audience = 'all' | 'women';
+/** Self-declared on the profile, private: used only to decide who receives women-only events. */
+export type Gender = 'woman' | 'man' | 'other' | 'unsaid';
 
 
 export interface Organizer {
@@ -127,6 +134,8 @@ export interface EventItem {
   source: 'curated' | 'organizer' | 'platform';
   /** default public */
   visibility?: Visibility;
+  /** default 'all' (see Audience) */
+  audience?: Audience;
   /** default open */
   joinMode?: JoinMode;
   /** ask-to-join only: who lets people in; default 'host' (see AcceptMode) */
@@ -199,4 +208,6 @@ export interface Profile {
   hidden: string[];
   /** who may see the events this user is going to; starts at 'nobody' until they choose */
   showGoing: GoingVisibility;
+  /** private, never shown to anyone; missing = not answered (treated like 'unsaid') */
+  gender?: Gender;
 }

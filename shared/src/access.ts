@@ -1,4 +1,4 @@
-import type { EventItem, GoingVisibility, Profile, Rsvp } from './types.ts';
+import type { EventItem, Gender, GoingVisibility, Profile, Rsvp } from './types.ts';
 
 /**
  * Who sees what. Pure rules, no React: the store filters the feed with them and the
@@ -11,6 +11,23 @@ import type { EventItem, GoingVisibility, Profile, Rsvp } from './types.ts';
 
 export const visibilityOf = (e: EventItem) => e.visibility ?? 'public';
 export const joinModeOf = (e: EventItem) => e.joinMode ?? 'open';
+export const audienceOf = (e: EventItem) => e.audience ?? 'all';
+export const isWomenOnly = (e: EventItem) => audienceOf(e) === 'women';
+
+/**
+ * May this person know the event exists at all? A women-only event exists only for women: anyone
+ * else (a man, someone who did not answer, a guest) never receives it, so it is filtered out
+ * before the feed, the map, search, the friends strip or an event link can show it. Your own
+ * plans and drafts stay (`r` / `own`), so changing your profile never makes a plan vanish.
+ * The server applies the same rule to every response; the app filtering alone is not the guard.
+ */
+export function canKnowAbout(e: EventItem, gender: Gender | undefined, r?: Rsvp, own = false): boolean {
+  return !isWomenOnly(e) || gender === 'woman' || !!r || own;
+}
+
+/** Only a host who is a woman can make an event women-only (it is her space to open). */
+export const canHostWomenOnly = (gender: Gender | undefined) => gender === 'woman';
+export const GENDERS: readonly Gender[] = ['woman', 'man', 'other', 'unsaid'];
 
 /** You are in: going, or holding a reservation. A pending request is not in yet. */
 export const isIn = (r: Rsvp | undefined): boolean => !!r && (r.status === 'going' || r.status === 'reserved');

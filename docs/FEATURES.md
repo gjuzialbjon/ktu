@@ -135,7 +135,12 @@ its section here in the same commit.
 ### 2.3 Programme ("Programi") ✅
 - **What:** the evening step by step as waypoints A → 1 → 2 → B ("Takohemi te dera" … "Ëmbëlsira").
 - **Rules:** clock times when details are visible, offsets ("+45m") while an ask-to-join event is hidden.
-- **Code:** `features/event/Program.tsx`, `programStops` in `stats.ts`; data: `program` on the event.
+- **Setting it:** optional section on the create form, closed until "Shto programin". Each step is a
+  time after the start (15-minute steps, up to +8h) and one line (80 characters max), at most 6 steps.
+  Empty rows are dropped; one filled step alone is an error (a programme has a start and an end);
+  steps are sorted by time when the draft is sent, and repeat editions copy it.
+- **Code:** `features/event/Program.tsx`, `programStops` in `stats.ts`; form: `features/create/ProgramField.tsx`,
+  `cleanProgram` in `validateDraft.ts`; limits `PROGRAM_*` in `shared/src/events.ts`; data: `program` on the event.
 
 ### 2.4 FAQ and "Mirë të dish" ✅
 - **What:** host-written questions (accordion) and short tips (bring a mat, cash only…).
@@ -207,6 +212,31 @@ its section here in the same commit.
 - 🧪 **Simulated:** the host accepts every request after 6 seconds (`DEMO_APPROVE_AFTER_MS`).
 - **Backend:** the server strips venue, address, exact time and pin before sending; hosts see
   requests and accept or decline (`POST /v1/rsvps/:id/accept|decline`); the person gets a push.
+
+### 3.3a Women-only events ("Vetëm për gra") 🧪
+- **Why:** many events here are with strangers. Some women only come if they know the room is
+  women only, so a host can make an event that only women see and join.
+- **Who counts (decided 2026-11-25):** women, by a private, self-declared answer on the profile
+  ("Gjinia": Grua / Burrë / Tjetër / Nuk e them). Nobody sees the answer; it is used for this rule
+  only and is never sent to analytics. No ID check: many women would not upload one.
+- **Who sees it:** only women. For everyone else (men, "Tjetër", no answer, guests) the event does
+  not exist: not in the feed, map, dice, collections, friends strip or search, and its link shows
+  "Ky event nuk gjendet", the same page as a deleted event. A plan you already have never vanishes
+  if you change the answer later.
+- **Who can make one:** a host whose profile says "Grua". The create form shows "Për kë është?"
+  (Për të gjithë / Vetëm për gra) only to her; someone who has not answered sees a line pointing to
+  the profile, and men see nothing. The store drops the choice again on submit for anyone else.
+- **Joining (decided 2026-11-25): the host decides**, like any event (3.3): open, ask, or shared
+  interests. A host who wants to see each person first picks "Pranoj unë".
+- **On the cards:** a "Vetëm gra" label (blue sticker), so women can tell them apart. On small
+  cards and the timeline it takes the corner before "Me kërkesë" and "Falas".
+- Code: `Audience`, `Gender` in `shared/src/types.ts`; `canKnowAbout`, `canHostWomenOnly` in
+  `shared/src/access.ts` (tests in `backend/test/shared/access.spec.ts`); the filter is
+  `knownEvents` in `tirana-events/src/data/store.tsx`. Demo: e36, the evening lake walk.
+- **Backend:** the app filter is not the guard. The server applies `canKnowAbout` to every response
+  (`GET /feed`, `GET /events/:id`, plans, people going, search) and refuses joins from anyone it
+  hides from. Risk to watch: the answer is self-declared, so a man can lie; reports (5.4) and the
+  host's own "Pranoj unë" are the backstop.
 
 ### 3.4 Plans ("Planet") ✅
 - **What:** "Si ishte?" for events you went to in the last week (5.5), your upcoming events,

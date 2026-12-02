@@ -1,4 +1,4 @@
-import { DEFAULT_SHOW_GOING, autoAccepts, canSeeDetails, canSeeGoing, dayPartOf, forYou, hiddenTopicOf, isIn, sharedInterests, similarEvents, visibleInFeed, type Rsvp } from '@ktu/shared';
+import { DEFAULT_SHOW_GOING, autoAccepts, canHostWomenOnly, canKnowAbout, makeDraftEvent, canSeeDetails, canSeeGoing, dayPartOf, forYou, hiddenTopicOf, isIn, sharedInterests, similarEvents, visibleInFeed, type Rsvp } from '@ktu/shared';
 import { NOW, at, makeEvent } from '@ktu/shared/testing';
 
 const rsvp = (status: Rsvp['status']): Rsvp => ({ eventId: 'x', status, createdAt: NOW.toISOString() });
@@ -138,5 +138,31 @@ describe('autoAccepts (host lets a shared interest in)', () => {
   it('never applies when the host answers every request, or the event is open', () => {
     expect(autoAccepts(makeEvent({ joinMode: 'ask', tags: ['books'] }), ['books'])).toBe(false);
     expect(autoAccepts(makeEvent({ acceptMode: 'interests', tags: ['books'] }), ['books'])).toBe(false);
+  });
+});
+
+describe('women-only events (canKnowAbout)', () => {
+  const womenOnly = makeEvent({ audience: 'women' });
+  it('exist for women', () => {
+    expect(canKnowAbout(womenOnly, 'woman')).toBe(true);
+  });
+  it('do not exist for anyone else: men, other, no answer, guests', () => {
+    for (const g of ['man', 'other', 'unsaid', undefined] as const) expect(canKnowAbout(womenOnly, g)).toBe(false);
+  });
+  it('never hide a plan you already have, or your own draft', () => {
+    expect(canKnowAbout(womenOnly, 'man', rsvp('going'))).toBe(true);
+    expect(canKnowAbout(womenOnly, undefined, undefined, true)).toBe(true);
+  });
+  it('leave every other event alone', () => {
+    for (const g of ['woman', 'man', undefined] as const) expect(canKnowAbout(makeEvent(), g)).toBe(true);
+  });
+  it('can only be made by a host who is a woman', () => {
+    expect(canHostWomenOnly('woman')).toBe(true);
+    for (const g of ['man', 'other', 'unsaid', undefined] as const) expect(canHostWomenOnly(g)).toBe(false);
+  });
+  it('carry the audience from the create form to the draft', () => {
+    const base = { title: 'Ecje', description: '', venueName: 'Liqeni', tags: ['walk'], startsAt: at(1, 19), city: 'tirana' as const, neighborhood: 'liqeni' };
+    expect(makeDraftEvent({ ...base, audience: 'women' }, 'd1').audience).toBe('women');
+    expect(makeDraftEvent(base, 'd2').audience).toBeUndefined();
   });
 });

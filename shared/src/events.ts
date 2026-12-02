@@ -1,4 +1,4 @@
-import type { Comment, EventItem, Repeat, Rsvp } from './types.ts';
+import type { Audience, Comment, EventItem, ProgramStop, Repeat, Rsvp } from './types.ts';
 import { startSeries } from './recurrence.ts';
 import type { CityId } from './cities.ts';
 
@@ -34,7 +34,20 @@ export type DraftInput = Pick<
   repeat?: Repeat;
   /** how people get in (see ENTRY_CHOICES); missing = open */
   entry?: EntryChoice;
+  /** the evening step by step, sorted by minutes after the start; missing = no programme */
+  program?: ProgramStop[];
+  /** 'women' = women-only (see Audience); missing = everyone */
+  audience?: Audience;
 };
+
+/** A programme holds at most this many stops (A, 1–4, B). */
+export const PROGRAM_MAX = 6;
+/** Stops are set in steps of this many minutes after the start… */
+export const PROGRAM_STEP_MIN = 15;
+/** …up to this far after it. */
+export const PROGRAM_LAST_MIN = 8 * 60;
+/** One stop's line stays short enough to read beside its mark. */
+export const PROGRAM_TEXT_MAX = 80;
 
 /**
  * How people get in, as the host picks it on the create form: anyone joins / they ask and the host
@@ -62,6 +75,7 @@ export function makeDraftEvent(input: DraftInput, id: string): EventItem {
     coverImage: input.coverImage,
     joinMode: input.entry && input.entry !== 'open' ? 'ask' : undefined,
     acceptMode: input.entry === 'auto' ? 'interests' : undefined,
+    audience: input.audience === 'women' ? 'women' : undefined,
     priceType: input.ticketPriceLek ? 'ticketed' : 'free',
     ticketPriceLek: input.ticketPriceLek,
     source: 'organizer',
@@ -69,6 +83,7 @@ export function makeDraftEvent(input: DraftInput, id: string): EventItem {
     isSponsored: false,
     organizer: { id: 'me', name: 'Ti', verified: false },
     goingUserIds: [],
+    program: input.program && input.program.length > 0 ? input.program : undefined,
   };
 }
 

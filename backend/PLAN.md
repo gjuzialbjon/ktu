@@ -32,10 +32,10 @@ All tables: `id uuid`, `created_at timestamptz`. Enums mirror `shared/src/types.
 
 | Module | Table | Columns (short) | Constraints / indexes |
 |---|---|---|---|
-| users | `users` | clerk_id, name, avatar_url, city, interests text[], hidden text[], lang, show_going (`nobody`/`following`/`everyone`, default `nobody`), role (`user`/`curator`/`admin`), phone_verified, deleted_at | unique(clerk_id) |
+| users | `users` | clerk_id, name, avatar_url, city, interests text[], hidden text[], lang, show_going (`nobody`/`following`/`everyone`, default `nobody`), gender (`woman`/`man`/`other`/`unsaid`, nullable, private: only for `canKnowAbout`), role (`user`/`curator`/`admin`), phone_verified, deleted_at | unique(clerk_id) |
 | hosts | `hosts` | name, instagram, verified, owner_id → users (null for imported venues and the platform) | index(owner_id) |
 | events | `series` | host_id, repeat, base_title, active | |
-| events | `events` | the `EventItem` fields + host_id, series_id, edition, status, cancelled_at, cancel_reason, visibility, join_mode, accept_mode (`host`/`interests`), capacity, languages text[], tags text[], program jsonb, faq jsonb, good_to_know jsonb, cover_key, lat, lng | index(city, status, starts_at); GIN(tags); unique(series_id, edition) |
+| events | `events` | the `EventItem` fields + host_id, series_id, edition, status, cancelled_at, cancel_reason, visibility, join_mode, accept_mode (`host`/`interests`), audience (`all`/`women`, default `all`), capacity, languages text[], tags text[], program jsonb, faq jsonb, good_to_know jsonb, cover_key, lat, lng | index(city, status, starts_at); GIN(tags); unique(series_id, edition) |
 | attendance | `rsvps` | user_id, event_id, status (`going`/`reserved`/`requested`/`cancelled`), reservation_code | unique(user_id, event_id); unique(event_id, reservation_code) |
 | social | `follows` | follower_id, followee_id | unique pair |
 | social | `likes`, `saves` | user_id, event_id | unique pair |
@@ -55,7 +55,7 @@ Everything under `/v1`; `GET /health` outside it. A global Clerk guard; guest ro
 
 | Module | Endpoints | Rules |
 |---|---|---|
-| events | `GET /feed?city=` (public), `GET /events/:id` (public) | strip venue, address, exact time and pin when `canSeeDetails` says no; apply `visibleInFeed`; include each host's tier |
+| events | `GET /feed?city=` (public), `GET /events/:id` (public) | drop every event `canKnowAbout` says this viewer may not know about (women-only), on every route, joins included; strip venue, address, exact time and pin when `canSeeDetails` says no; apply `visibleInFeed`; include each host's tier |
 | events | `POST /events`, `PATCH /events/:id`, `POST /events/:id/cancel` | verified phone to create; new events are drafts; cancel asks a reason and notifies people going |
 | events | `GET /curation/drafts`, `POST /curation/events/:id/publish`, `…/reject` | curator role |
 | attendance | `POST /events/:id/join`, `POST /events/:id/request` (accepted at once when `autoAccepts`), `DELETE /events/:id/rsvp`, `GET /me/plans` | one RSVP per person per event; door code made by the server |
